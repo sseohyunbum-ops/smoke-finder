@@ -13,7 +13,7 @@ let html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const replaces = [
   ['<link rel="manifest" href="manifest.json">\n', ''],
   ["navigator.serviceWorker.register('sw.js').catch(() => {});", '/* toss build: service worker 미사용 */'],
-  ['</body>', '<script type="module" src="/src/toss-adapter.js"></script>\n</body>'],
+  ['</body>', '<script>window.__TOSS_MINI_APP__ = true;</script>\n<script type="module" src="/src/toss-adapter.js"></script>\n</body>'],
 ];
 for (const [from, to] of replaces) {
   if (!html.includes(from)) {
@@ -25,7 +25,7 @@ for (const [from, to] of replaces) {
 fs.writeFileSync(path.join(HERE, 'index.html'), html);
 
 fs.mkdirSync(PUB, { recursive: true });
-for (const f of ['korea-spots.json', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'privacy.html']) {
+for (const f of ['korea-spots.json', 'osm-spots.json', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'privacy.html']) {
   fs.copyFileSync(path.join(ROOT, f), path.join(PUB, f));
 }
 console.log('[sync] 완료: index.html 변환 + 정적 파일 복사');

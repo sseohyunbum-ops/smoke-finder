@@ -1,9 +1,10 @@
-const CACHE = 'yeongi-v18';
+const CACHE = 'yeongi-v19';
 const SHELL = [
   './',
   './index.html',
   './manifest.json',
   './korea-spots.json',
+  './osm-spots.json',
   './icon-192.png',
   './icon-512.png',
 ];

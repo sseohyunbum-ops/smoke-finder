@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>너구리굴 찾기 — 내 주변 흡연구역 지도</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#1a2027">
+<meta name="theme-color" content="#FFFFFF">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="너구리굴 찾기">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -345,10 +345,33 @@
   #toast.show { transform: translateX(-50%) translateY(0); }
 
   /* 지도 마커 (HTML 아이콘) */
-  .me-wrap { position: relative; width: 22px; height: 22px; pointer-events: none; }
+  .me-wrap { position: relative; width: 76px; height: 100px; overflow: visible; pointer-events: none; }
   .me-wrap * { pointer-events: none; }
+  .me-cone {
+    position: absolute; left: 38px; top: 38px; width: 72px; height: 72px;
+    transform: translate(-50%, -50%) rotate(var(--heading, 0deg));
+    transform-origin: center; border-radius: 50%;
+    background: conic-gradient(from -28deg, rgba(86,105,255,.34) 0deg, rgba(86,105,255,.07) 56deg, transparent 56deg 360deg);
+    opacity: 0; transition: transform .25s ease, opacity .2s ease;
+  }
+  .me-wrap.current .me-cone { opacity: 1; }
+  .me-heading {
+    position: absolute; left: 0; top: 0; width: 76px; height: 76px;
+    transform: rotate(var(--heading, 0deg)); transform-origin: 50% 50%;
+    opacity: 0; transition: transform .25s ease, opacity .2s ease;
+    filter: drop-shadow(0 2px 2px rgba(0,0,0,.22));
+  }
+  .me-heading::before {
+    content: ''; position: absolute; left: 28px; top: 1px; width: 0; height: 0;
+    border-left: 10px solid transparent; border-right: 10px solid transparent; border-bottom: 27px solid #FFFFFF;
+  }
+  .me-heading::after {
+    content: ''; position: absolute; left: 31px; top: 6px; width: 0; height: 0;
+    border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 19px solid #E5484D;
+  }
+  .me-wrap.current .me-heading { opacity: 1; }
   .me-pulse {
-    position: absolute; inset: -14px;
+    position: absolute; left: 27px; top: 27px; width: 22px; height: 22px;
     border-radius: 50%;
     background: rgba(47,111,239,.3);
     animation: mePulse 2s ease-out infinite;
@@ -358,15 +381,21 @@
     100% { transform: scale(1.4); opacity: 0; }
   }
   .me-dot {
-    position: absolute; inset: 0;
+    position: absolute; left: 27px; top: 27px; width: 22px; height: 22px; box-sizing: border-box;
     background: var(--blue);
     border: 3.5px solid #fff;
     border-radius: 50%;
     box-shadow: 0 2px 8px rgba(0,0,0,.4);
   }
+  .me-wrap.navigating .me-pulse { display: none; }
+  .me-wrap.navigating .me-dot {
+    left: 26px; top: 26px; width: 24px; height: 24px;
+    background: #E5484D; border: 4px solid #FFFFFF;
+    box-shadow: 0 0 0 5px #7456C8, 0 3px 9px rgba(45,34,92,.32);
+  }
   .me-label {
     position: absolute;
-    top: -26px; left: 50%;
+    top: 78px; left: 50%;
     transform: translateX(-50%);
     background: var(--blue);
     color: #fff;
@@ -376,6 +405,7 @@
     white-space: nowrap;
     box-shadow: 0 2px 6px rgba(0,0,0,.3);
   }
+  .me-wrap.navigating .me-label { display: none; }
   .pin {
     width: 30px; height: 30px;
     background: var(--accent);
@@ -604,47 +634,442 @@
     #routeBar .walk { font-size: 13px; }
   }
 </style>
+
+<!-- insane-design: toss (2026-07-14) -->
+<style id="toss-redesign">
+  :root {
+    --bg: #F2F4F6;
+    --panel: #FFFFFF;
+    --panel2: #F9FAFB;
+    --text: #191F28;
+    --muted: #6B7684;
+    --accent: #3182F6;
+    --accent-hover: #1B64DA;
+    --accent-dim: #E8F3FF;
+    --green: #3182F6;
+    --blue: #3182F6;
+    --border: #E5E8EB;
+    --radius: 20px;
+    --shadow-s: 0 0 4px rgba(2,32,71,.05), 0 4px 16px rgba(2,32,71,.05);
+    --shadow-m: 0 8px 16px rgba(0,27,55,.10), 0 4px 8px rgba(2,32,71,.05);
+    --shadow-l: 0 24px 40px rgba(0,23,51,.02), 0 16px 24px rgba(0,27,55,.10), 0 0 8px rgba(2,32,71,.05);
+  }
+  html, body { height: 100%; height: 100dvh; }
+  body {
+    font-family: "Toss Product Sans", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-weight: 400;
+    line-height: 1.6;
+    letter-spacing: 0;
+    background: var(--bg);
+    color: var(--text);
+  }
+  button, input, select { font: inherit; letter-spacing: 0; }
+  button, select, .card, .sr-item { -webkit-tap-highlight-color: transparent; }
+  button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  header {
+    min-height: 68px;
+    flex-wrap: nowrap;
+    gap: 16px;
+    padding: max(10px, env(safe-area-inset-top)) 18px 10px;
+    background: var(--panel);
+    border-bottom: 0;
+    box-shadow: 0 1px 0 var(--border);
+    z-index: 1000;
+  }
+  .brand-lockup { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  header .logo { width: 40px; height: 40px; border-radius: 12px; box-shadow: var(--shadow-s); }
+  header .htitle { min-width: 0; }
+  header h1 { font-size: 18px; font-weight: 700; line-height: 1.3; color: var(--text); letter-spacing: 0; }
+  header p { font-size: 12px; line-height: 1.45; color: var(--muted); margin-top: 1px; }
+  header .hctrl { margin-left: auto; }
+  .btn-report, .btn-locate, .radius-select, .searchbar button, .rp-pos button, #permModal button, .rp-btns button {
+    min-height: 40px;
+    border-radius: 10px;
+    transition: background-color .2s ease, color .2s ease, box-shadow .2s ease, transform .1s ease;
+  }
+  .btn-report {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    background: var(--accent-dim); color: var(--accent-hover); border: 0;
+    padding: 8px 13px; font-size: 14px; font-weight: 600;
+  }
+  .btn-report:hover { background: #C9E2FF; border-color: transparent; }
+  .btn-report:active, .btn-locate:active, .searchbar button:active { transform: scale(.96); }
+
+  .searchbar {
+    display: grid;
+    grid-template-columns: minmax(280px, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    z-index: 999;
+  }
+  .search-shell { position: relative; display: flex; align-items: center; min-width: 0; }
+  .search-icon { position: absolute; left: 13px; color: var(--muted); pointer-events: none; z-index: 1; }
+  .searchbar input {
+    width: 100%; min-height: 44px;
+    background: var(--bg); border: 1px solid transparent; border-radius: 12px;
+    padding: 10px 68px 10px 42px; color: var(--text); font-size: 15px;
+  }
+  .searchbar input::placeholder { color: #8B95A1; }
+  .searchbar input:focus { background: var(--panel); border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
+  .searchbar .search-shell > button {
+    position: absolute; right: 5px; min-height: 34px;
+    background: var(--panel); border: 0; color: var(--accent-hover);
+    padding: 0 11px; font-size: 13px; font-weight: 600;
+  }
+  .quick-tools { display: flex; align-items: center; gap: 8px; }
+  .radius-select {
+    min-height: 40px; background: var(--bg); color: var(--text); border: 0;
+    padding: 7px 30px 7px 12px; font-size: 14px; font-weight: 500;
+  }
+  .btn-locate {
+    min-height: 40px; background: var(--accent); color: #FFFFFF; border: 0;
+    padding: 8px 14px; font-size: 14px; font-weight: 600; box-shadow: none;
+  }
+  .btn-locate:hover { background: var(--accent-hover); }
+  .btn-locate:disabled { background: #90C2FF; opacity: 1; }
+  #searchResults {
+    top: calc(100% - 6px); left: 16px; right: 16px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+    box-shadow: var(--shadow-l); z-index: 1500;
+  }
+  .sr-item { padding: 13px 16px; font-size: 14px; border-bottom: 1px solid var(--border); }
+  .sr-item:hover { background: var(--bg); }
+  .sr-item .sub { color: var(--muted); font-size: 12px; }
+
+  main { background: var(--bg); }
+  #mapWrap { background: #E8F3FF; }
+  #map { background: #E8F3FF; }
+  #locationBoot {
+    position: absolute; inset: 0; z-index: 650; display: grid; place-items: center;
+    padding: 24px; background: rgba(242,244,246,.88); backdrop-filter: blur(6px);
+    transition: opacity .25s ease, visibility .25s ease;
+  }
+  #locationBoot.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+  .location-boot-card {
+    width: min(320px, 100%); padding: 28px 24px; text-align: center;
+    background: var(--panel); border-radius: 20px; box-shadow: var(--shadow-l);
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .location-boot-card strong { margin-top: 14px; font-size: 18px; line-height: 1.4; }
+  .location-boot-card span { margin-top: 6px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+  .location-spinner {
+    width: 34px; height: 34px; border: 4px solid var(--accent-dim); border-top-color: var(--accent);
+    border-radius: 50%; animation: tossSpin .8s linear infinite;
+  }
+  @keyframes tossSpin { to { transform: rotate(360deg); } }
+
+  aside {
+    width: 360px; background: var(--panel); border-left: 1px solid var(--border);
+  }
+  aside .list-head { padding: 18px 18px 14px; border-bottom: 1px solid var(--border); }
+  aside .list-head h2 { font-size: 18px; font-weight: 700; line-height: 1.35; }
+  aside .list-head span { color: var(--accent); }
+  aside .list-head p { margin-top: 4px; font-size: 12px; color: var(--muted); }
+  aside .lclose { background: var(--bg); border: 0; color: var(--muted); border-radius: 9px; }
+  #results { padding: 12px; gap: 10px; scrollbar-color: #D1D6DB transparent; }
+  #results::-webkit-scrollbar-thumb { background: #D1D6DB; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 18px;
+    padding: 15px; box-shadow: var(--shadow-s);
+    transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+  }
+  .card:hover { background: var(--panel); border-color: #C9E2FF; box-shadow: var(--shadow-m); transform: translateY(-1px); }
+  .card.active { background: var(--panel); border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-dim), var(--shadow-m); }
+  .card .row1 { align-items: center; gap: 9px; }
+  .card .num {
+    width: 24px; height: 24px; background: var(--accent); color: #FFFFFF;
+    border-radius: 8px; font-size: 12px;
+  }
+  .card .num.gov { background: #4593FC; }
+  .card .num.user { background: #F59F00; }
+  .card .num.osm { background: #00A878; }
+  .card .name { font-size: 15px; font-weight: 600; color: var(--text); }
+  .card .dist { font-size: 14px; color: var(--accent-hover); }
+  .card .meta { margin-top: 9px; gap: 6px; color: var(--muted); }
+  .card .tag { background: var(--bg); border: 0; border-radius: 8px; padding: 3px 7px; }
+  .card .walk { color: var(--accent-hover); font-weight: 600; }
+  .card .links { margin-top: 11px; gap: 7px; }
+  .card .links a {
+    color: var(--text); background: var(--bg); border: 0; border-radius: 8px;
+    padding: 6px 10px; font-weight: 500;
+  }
+  .card .links a:hover { color: var(--accent-hover); background: var(--accent-dim); border-color: transparent; }
+  .card .links a.nv { color: #008A3E; background: #ECFBF2; border: 0; }
+  .card .links a.del { color: #D22030; background: #FFF0F1; border: 0; }
+  .card .disclaim { background: #F2F4F6; border: 0; color: var(--muted); border-radius: 8px; }
+  .empty, .loading { color: var(--muted); font-size: 14px; }
+
+  #listChip {
+    background: var(--panel); backdrop-filter: none; border: 0; color: var(--text);
+    border-radius: 12px; box-shadow: var(--shadow-m); padding: 11px 16px;
+  }
+  #listChip b { color: var(--accent-hover); }
+  #routeBar {
+    background: var(--panel); backdrop-filter: none; border: 0; border-radius: 16px;
+    box-shadow: var(--shadow-l); padding: 11px 13px;
+  }
+  #routeBar .walk { color: var(--accent-hover); }
+  #routeBar .dist { color: var(--muted); }
+  #routeBar a { border-radius: 8px; padding: 7px 10px; }
+  #routeBar .close { color: var(--muted); }
+
+  #toast {
+    bottom: calc(22px + env(safe-area-inset-bottom)); background: #333D4B; color: #FFFFFF;
+    border-radius: 12px; box-shadow: var(--shadow-l); font-size: 14px; padding: 12px 18px;
+  }
+  .me-pulse { background: rgba(49,130,246,.24); }
+  .me-dot { background: var(--accent); border-color: #FFFFFF; box-shadow: var(--shadow-m); }
+  .me-label { background: var(--accent); color: #FFFFFF; box-shadow: var(--shadow-s); border-radius: 8px; }
+  .pin { background: #00A878; border-color: #FFFFFF; box-shadow: var(--shadow-m); }
+  .pin.gov { background: #3182F6; }
+  .pin.user { background: #F59F00; border-style: solid; }
+  .pin.osm { background: #00A878; }
+  .pin.sel { box-shadow: 0 0 0 5px rgba(255,255,255,.88), 0 8px 22px rgba(0,0,0,.24); }
+  .pin.gov.sel { background: #3182F6; }
+  .pin.user.sel { background: #F59F00; }
+  .pin.osm.sel { background: #00A878; }
+  #pinLegend {
+    position: absolute; top: 12px; right: 12px; z-index: 450;
+    display: flex; gap: 10px; align-items: center; padding: 8px 10px;
+    background: rgba(255,255,255,.94); border-radius: 12px; box-shadow: var(--shadow-m);
+    color: var(--muted); font-size: 11px; font-weight: 600; pointer-events: none;
+  }
+  #pinLegend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  #pinLegend i { width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 2px #FFFFFF; }
+  #pinLegend i.gov { background: #3182F6; }
+  #pinLegend i.user { background: #F59F00; }
+  #pinLegend i.osm { background: #00A878; }
+  .iw {
+    background: var(--panel); color: var(--text); border: 0; border-radius: 14px;
+    font-family: "Toss Product Sans", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    box-shadow: var(--shadow-l);
+  }
+  .iw b, .iw .g { color: var(--accent-hover); }
+  .iw .warn { color: var(--muted); }
+  .iw-source { display: flex; align-items: center; gap: 5px; margin-bottom: 4px; font-size: 11px; font-weight: 700; }
+  .iw-source::before { content: ''; width: 8px; height: 8px; border-radius: 50%; }
+  .iw-source.gov { color: #2272D8; }
+  .iw-source.gov::before { background: #3182F6; }
+  .iw-source.user { color: #B86E00; }
+  .iw-source.user::before { background: #F59F00; }
+  .iw-source.osm { color: #007A57; }
+  .iw-source.osm::before { background: #00A878; }
+  #routeBar .route-action {
+    border: 0; border-radius: 8px; padding: 7px 10px; font-size: 12px;
+    font-weight: 600; white-space: nowrap; cursor: pointer;
+  }
+  #routeBar .route-action.primary { background: var(--accent); color: #FFFFFF; }
+  #routeBar .route-action.secondary { background: var(--bg); color: var(--text); }
+  #navigationTop {
+    display: none; position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+    z-index: 530; width: min(520px, calc(100% - 24px)); padding: 14px 16px;
+    color: #FFFFFF; background: rgba(49,130,246,.96); border-radius: 18px;
+    box-shadow: 0 12px 32px rgba(27,91,181,.28); backdrop-filter: blur(8px);
+  }
+  #navigationTop.show { display: block; }
+  .nav-top-row { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; font-size: 12px; opacity: .86; }
+  #navDestination { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+  #navInstruction { display: block; font-size: 20px; line-height: 1.35; letter-spacing: -.3px; }
+  #navStepDistance { display: block; margin-top: 3px; font-size: 13px; opacity: .88; }
+  #routeBar { min-width: min(440px, calc(100% - 24px)); justify-content: space-between; }
+  .route-summary { display: grid; grid-template-columns: auto auto; align-items: baseline; column-gap: 8px; min-width: 0; }
+  .route-kicker { grid-column: 1 / -1; color: var(--accent-hover); font-size: 11px; font-weight: 700; }
+  #routeBar .route-summary .walk { font-size: 22px; line-height: 1.25; color: var(--text); }
+  #routeBar .route-summary .dist { font-size: 13px; }
+  #followBtn {
+    display: grid; position: absolute; right: 16px; bottom: calc(106px + var(--binset)); z-index: 535;
+    width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%;
+    background: #FFFFFF; color: #3182F6; box-shadow: var(--shadow-l); cursor: pointer;
+    place-items: center; transition: transform .18s ease, background .18s ease, color .18s ease;
+  }
+  #followBtn.show { display: grid; }
+  #followBtn:active { transform: scale(.94); }
+  #followBtn.active { color: #FFFFFF; background: #3182F6; }
+  #followBtn svg { width: 25px; height: 25px; }
+  #routeGuide {
+    display: none; position: absolute; left: 50%; bottom: calc(78px + var(--binset));
+    transform: translateX(-50%); z-index: 520; width: min(430px, calc(100% - 24px));
+    max-height: min(44vh, 430px); overflow: hidden; background: var(--panel);
+    border: 0; border-radius: 16px; box-shadow: var(--shadow-l);
+  }
+  #routeGuide.show { display: flex; flex-direction: column; }
+  .guide-head { display: flex; align-items: center; gap: 10px; padding: 13px 14px; border-bottom: 1px solid var(--border); }
+  .guide-head strong { flex: 1; font-size: 14px; }
+  .guide-head button { border: 0; background: none; color: var(--muted); font-size: 17px; cursor: pointer; }
+  #guideSummary { padding: 10px 14px; color: var(--muted); font-size: 12px; }
+  #guideSteps { margin: 0; padding: 0 14px 14px 38px; overflow-y: auto; }
+  #guideSteps li { padding: 8px 0 8px 4px; color: var(--text); font-size: 13px; line-height: 1.45; border-bottom: 1px solid var(--border); }
+  #guideSteps li:last-child { border-bottom: 0; }
+  #guideSteps small { display: block; margin-top: 2px; color: var(--muted); }
+  .card .links button {
+    border: 0; border-radius: 8px; padding: 6px 10px; font: inherit; font-weight: 600; cursor: pointer;
+  }
+  .card .links button.inapp-route { color: #FFFFFF; background: var(--accent); }
+  .card .links button.inapp-route:hover { background: var(--accent-hover); }
+
+  #authFail { background: rgba(255,255,255,.96); color: var(--muted); }
+  #authFail b { color: var(--accent-hover); }
+  #permModal { background: rgba(25,31,40,.42); backdrop-filter: blur(4px); }
+  #permModal .box {
+    background: var(--panel); border: 0; border-radius: 20px; padding: 24px;
+    box-shadow: var(--shadow-l);
+  }
+  #permModal h3 { color: var(--text); font-size: 19px; }
+  #permModal .sub { color: var(--muted); font-size: 13px; }
+  #permModal ol { color: var(--text); }
+  #permModal ol b { color: var(--accent-hover); }
+  #permModal .retry { background: var(--accent); color: #FFFFFF; }
+  #permModal .close { background: var(--bg); color: var(--text); border: 0; }
+
+  #reportPanel {
+    width: min(500px, 100%); max-height: min(82dvh, 720px);
+    background: var(--panel); border: 0; border-radius: 24px 24px 0 0;
+    padding: 10px 20px calc(20px + env(safe-area-inset-bottom));
+    box-shadow: 0 -16px 48px rgba(0,27,55,.14);
+    transition: transform .3s cubic-bezier(.25,.8,.25,1);
+  }
+  .sheet-handle { width: 36px; height: 4px; margin: 0 auto 14px; border-radius: 2px; background: #D1D6DB; }
+  .report-eyebrow { color: var(--accent-hover); font-size: 12px; font-weight: 600; margin-bottom: 2px; }
+  #reportPanel h3 { color: var(--text); font-size: 21px; line-height: 1.35; margin-bottom: 3px; }
+  #reportPanel .sub { color: var(--muted); font-size: 13px; }
+  .notice {
+    margin: 14px 0; padding: 12px 13px; background: var(--bg); border: 0;
+    border-radius: 12px; color: var(--muted); font-size: 12px; line-height: 1.7;
+  }
+  .notice b { color: var(--text); }
+  .rp-pos { margin-bottom: 10px; }
+  .rp-pos button { background: var(--accent-dim); color: var(--accent-hover); border: 0; padding: 8px 12px; font-weight: 600; }
+  .rp-pos button:hover { background: #C9E2FF; border-color: transparent; }
+  #rpPos { color: var(--muted); }
+  #rpName {
+    min-height: 46px; background: var(--bg); border: 1px solid transparent; border-radius: 12px;
+    padding: 10px 13px; color: var(--text); font-size: 14px;
+  }
+  #rpName:focus { background: var(--panel); border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
+  .rp-checks { gap: 8px; }
+  .rp-checks label, .rp-agree {
+    min-height: 44px; background: var(--bg); border: 1px solid transparent;
+    border-radius: 12px; padding: 10px 11px; color: var(--text); font-size: 13px;
+  }
+  .rp-checks label:has(input:checked), .rp-agree:has(input:checked) { background: var(--accent-dim); border-color: #90C2FF; }
+  .rp-checks input, .rp-agree input { accent-color: var(--accent); }
+  .rp-agree { margin-bottom: 14px; color: var(--muted); }
+  .rp-btns .submit { background: var(--accent); color: #FFFFFF; }
+  .rp-btns .submit:hover { background: var(--accent-hover); }
+  .rp-btns .cancel { background: var(--bg); color: var(--text); border: 0; }
+  .rp-btns button:disabled { opacity: .55; cursor: wait; }
+  .rp-error { display: none; margin: -4px 0 10px; padding: 9px 11px; border-radius: 10px; background: #FFF0F1; color: #D22030; font-size: 12px; line-height: 1.45; }
+  .rp-error.show { display: block; }
+  #toast { z-index: 5000; }
+
+  @media (max-width: 720px) {
+    header { min-height: 64px; padding: max(9px, env(safe-area-inset-top)) 16px 9px; }
+    header .logo { width: 36px; height: 36px; border-radius: 11px; }
+    header h1 { font-size: 17px; }
+    header p { display: none; }
+    header .hctrl { grid-column: auto; justify-content: flex-end; margin-left: auto; }
+    .btn-report { min-height: 38px; padding: 7px 11px; font-size: 13px; }
+    .searchbar { grid-template-columns: 1fr; gap: 8px; padding: 9px 12px 10px; }
+    .searchbar input { min-height: 46px; font-size: 15px; }
+    .quick-tools { justify-content: flex-end; }
+    .radius-select { flex: 0 0 auto; min-height: 38px; }
+    .btn-locate { flex: 1; min-height: 38px; justify-content: center; }
+    #searchResults { left: 12px; right: 12px; }
+    aside {
+      height: min(64dvh, 620px); background: var(--panel); border-top: 0;
+      border-radius: 24px 24px 0 0; box-shadow: 0 -16px 48px rgba(0,27,55,.14);
+      padding-bottom: calc(var(--binset) + env(safe-area-inset-bottom));
+    }
+    aside::before { content: ''; width: 36px; height: 4px; margin: 9px auto 0; border-radius: 2px; background: #D1D6DB; flex-shrink: 0; }
+    aside .list-head { padding-top: 11px; }
+    #listChip { bottom: calc(68px + var(--binset) + env(safe-area-inset-bottom)); }
+    #routeBar { bottom: calc(12px + env(safe-area-inset-bottom)); max-width: calc(100% - 20px); overflow-x: auto; }
+    #routeGuide { bottom: calc(68px + env(safe-area-inset-bottom)); max-height: 42dvh; }
+    #navigationTop { top: 10px; width: calc(100% - 20px); padding: 13px 15px; border-radius: 16px; }
+    #navInstruction { font-size: 18px; }
+    #routeBar { min-width: 0; width: calc(100% - 20px); overflow: visible; }
+    #routeBar .route-action { margin-left: auto; }
+    #followBtn { right: 12px; bottom: calc(112px + env(safe-area-inset-bottom)); }
+    #pinLegend { top: 10px; right: 10px; gap: 8px; padding: 7px 9px; font-size: 10px; }
+    #reportPanel { max-height: 86dvh; }
+  }
+  @media (max-width: 370px) {
+    .btn-report svg { display: none; }
+    .btn-report { padding-inline: 9px; }
+    .quick-tools { gap: 6px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  }
+</style>
 </head>
 <body>
 
 <header>
-  <img class="logo" src="icon-192.png" alt="너구리굴 찾기">
-  <div class="htitle">
-    <h1>너구리굴 찾기</h1>
-    <p>눈치 보지 않고, 당당하게</p>
+  <div class="brand-lockup">
+    <img class="logo" src="icon-192.png" alt="너구리굴 찾기">
+    <div class="htitle">
+      <h1>너구리굴 찾기</h1>
+      <p>눈치 보지 않고, 당당하게</p>
+    </div>
   </div>
   <div class="hctrl">
-    <select class="radius-select" id="radiusSel">
+    <button class="btn-report" id="btnReport" aria-label="흡연구역 제보하기">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      ➕ 제보
+    </button>
+  </div>
+</header>
+
+<div class="searchbar">
+  <div class="search-shell">
+    <svg class="search-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="searchInput" placeholder="장소·주소 검색 (예: 강남역, 홍대입구역)" autocomplete="off" aria-label="장소 또는 주소 검색">
+    <button id="searchBtn" aria-label="검색">🔍</button>
+  </div>
+  <div class="quick-tools">
+    <select class="radius-select" id="radiusSel" aria-label="검색 반경">
       <option value="500">반경 500m</option>
       <option value="1000" selected>반경 1km</option>
       <option value="2000">반경 2km</option>
       <option value="3000">반경 3km</option>
     </select>
     <button class="btn-locate" id="btnLocate">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
       내 위치
     </button>
-    <button class="btn-report" id="btnReport">➕ 제보</button>
   </div>
-</header>
-
-<div class="searchbar">
-  <input id="searchInput" placeholder="장소·주소 검색 (예: 강남역, 홍대입구역)" autocomplete="off">
-  <button id="searchBtn">🔍</button>
   <div id="searchResults"></div>
 </div>
 
 <main>
   <div id="mapWrap">
     <div id="map"></div>
+    <div id="locationBoot" role="status" aria-live="polite"><div class="location-boot-card"><div class="location-spinner"></div><strong>현재 위치를 찾고 있어요</strong><span>위치 권한을 허용하면 가까운 곳부터 보여드려요</span></div></div>
+    <div id="pinLegend" aria-label="지도 핀 색상 안내"><span><i class="gov"></i>공공</span><span><i class="user"></i>사용자 제보</span><span><i class="osm"></i>지도 등록</span></div>
     <div id="listChip"></div>
+    <div id="navigationTop" aria-live="polite">
+      <div class="nav-top-row"><span>🚶 도보 길찾기</span><span id="navDestination"></span></div>
+      <strong id="navInstruction">경로를 계산하고 있어요</strong>
+      <span id="navStepDistance">잠시만 기다려 주세요</span>
+    </div>
     <div id="routeBar">
-      <span class="walk" id="rbWalk"></span>
-      <span class="dist" id="rbDist"></span>
-      <a class="naver" id="rbNaver" target="_blank" rel="noopener">네이버 도보</a>
-      <a class="kakao" id="rbKakao" target="_blank" rel="noopener">카카오맵</a>
+      <div class="route-summary"><span class="route-kicker">최단거리</span><span class="walk" id="rbWalk"></span><span class="dist" id="rbDist"></span></div>
+      <button class="route-action primary" id="rbGuide">상세 안내</button>
       <button class="close" id="rbClose">✕</button>
     </div>
+    <button id="followBtn" aria-label="실시간 내 위치 따라가기" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+    </button>
+    <section id="routeGuide" aria-label="도보 경로 상세 안내">
+      <div class="guide-head"><strong>앱에서 길찾기</strong><button id="routeGuideClose" aria-label="상세 안내 닫기">✕</button></div>
+      <div id="guideSummary">경로를 계산하고 있어요…</div>
+      <ol id="guideSteps"></ol>
+    </section>
     <div id="authFail">
       <div style="font-size:36px;margin-bottom:12px">🗺️</div>
       네이버 지도 인증에 실패했어요.<br>
@@ -681,8 +1106,9 @@
 </div>
 
 <div id="reportPanel">
-  <h3>➕ 흡연구역 제보</h3>
-  <p class="sub">공공데이터에 없는 흡연구역을 등록해요. 이 기기에 저장됩니다.</p>
+  <div class="sheet-handle" aria-hidden="true"></div>
+ <h3>새로운 흡연구역을 알려주세요</h3>
+  <p class="sub">공공데이터에 없는 흡연구역을 등록해요. 확인 전까지 내 제보로 표시됩니다.</p>
   <div class="notice">
     <b>등록 전 꼭 확인해 주세요</b><br>
     · <b>금연 표시</b>(안내판·스티커)가 없는 곳만 등록해 주세요.<br>
@@ -701,6 +1127,7 @@
     <label><input type="checkbox" id="rpLight"> 💡 야간 조명 있음</label>
   </div>
   <label class="rp-agree"><input type="checkbox" id="rpAgree"> 위 안내를 확인했으며, 금연 표시가 없고 법령상 금연구역이 아닌 곳입니다.</label>
+  <div class="rp-error" id="rpError" role="alert"></div>
   <div class="rp-btns">
     <button class="submit" id="rpSubmit">등록</button>
     <button class="cancel" id="rpCancel">취소</button>
@@ -710,10 +1137,6 @@
 <script>
 const NCP_KEY = '4gewyu6a4h';
 const DEFAULT_POS = { lat: 37.5665, lng: 126.9780 };
-const OVERPASS_ENDPOINTS = [
-  'https://overpass-api.de/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter',
-];
 
 let map, meMarker, searchCircle, routeLine, infoWin;
 let spotMarkers = [];
@@ -721,6 +1144,20 @@ let currentSpots = [];
 let currentPos = null;
 let searching = false;
 let selectedIdx = -1;
+let routeSteps = [];
+let routeGuideState = 'idle';
+let liveWatchId = null;
+let livePollTimer = null;
+let livePollBusy = false;
+let followUser = false;
+let currentHeading = 0;
+let hasHeading = false;
+let lastTrackedPos = null;
+let lastRouteOrigin = null;
+let lastRouteRecalcAt = 0;
+let orientationListener = null;
+let routeRequestId = 0;
+let lastHeadingRenderAt = 0;
 
 const $ = (id) => document.getElementById(id);
 
@@ -731,6 +1168,18 @@ fetch('korea-spots.json')
   .then((d) => {
     if (d && d.spots) {
       koreaSpots = d.spots;
+      if (currentPos && !searching) searchSpots();
+    }
+  })
+  .catch(() => {});
+
+/* ── OSM 흡연구역 로드 (tools/harvest_osm.py 로 받아 둔 전국 파일) ── */
+let osmSnapshot = [];
+fetch('osm-spots.json')
+  .then((r) => r.ok ? r.json() : null)
+  .then((d) => {
+    if (d && d.spots) {
+      osmSnapshot = d.spots;
       if (currentPos && !searching) searchSpots();
     }
   })
@@ -755,7 +1204,7 @@ window.navermap_authFailure = function () {
 };
 function loadNaver(param) {
   const s = document.createElement('script');
-  s.src = `https://oapi.map.naver.com/openapi/v3/maps.js?${param}=${NCP_KEY}`;
+  s.src = `https://oapi.map.naver.com/openapi/v3/maps.js?${param}=${NCP_KEY}&submodules=geocoder`;
   s.onload = () => { if (window.naver && naver.maps) initApp(); };
   document.head.appendChild(s);
 }
@@ -786,11 +1235,16 @@ function initApp() {
     borderWidth: 0,
     backgroundColor: 'transparent',
     disableAnchor: true,
+    disableAutoPan: true,
     pixelOffset: new naver.maps.Point(0, -12),
   });
   naver.maps.Event.addListener(map, 'click', (e) => {
     if (reportOpen) { setReportPos(e.coord.lat(), e.coord.lng()); return; }
-    setPosition(e.coord.lat(), e.coord.lng(), '지도에서 선택한 위치');
+  });
+  naver.maps.Event.addListener(map, 'dragstart', () => {
+    if (!isLiveTracking()) return;
+    followUser = false;
+    updateFollowButton();
   });
   // 데모 모드: ?demo=lat,lng[&sel=n][&report=1] — 스크린샷·시연용 시나리오 자동 실행
   const qp = new URLSearchParams(location.search);
@@ -822,12 +1276,70 @@ let userSpots = [];
 try { userSpots = JSON.parse(localStorage.getItem('userSpots') || '[]'); } catch (e) {}
 function saveUserSpots() { localStorage.setItem('userSpots', JSON.stringify(userSpots)); }
 
+// 토스 미니앱에서만 분석 이벤트를 보낸다. 웹 버전에는 window.TossAnalytics가 없어 아무 일도 하지 않는다.
+function trackEvent(name, params = {}) {
+  try {
+    void window.TossAnalytics?.click({ log_name: name, ...params })?.catch?.(() => {});
+  } catch (e) {}
+}
+
+function getSpotServer(waitMs = 2500) {
+  if (window.SmokingSpotServer) return Promise.resolve(window.SmokingSpotServer);
+  if (!window.__TOSS_MINI_APP__) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      window.removeEventListener('smoking-spot-server-ready', done);
+      resolve(window.SmokingSpotServer || null);
+    };
+    const timer = setTimeout(done, waitMs);
+    window.addEventListener('smoking-spot-server-ready', done, { once: true });
+  });
+}
+
+function withTimeout(promise, ms, message = '요청 시간이 초과됐어요') {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(message)), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+async function fetchServerSpots(lat, lng, radius) {
+  const server = await getSpotServer();
+  if (!server?.configured) return { connected: false, rows: [] };
+  try {
+    const rows = await withTimeout(
+      server.nearby({ lat, lng, radius }),
+      8000,
+      '제보 서버 조회 시간이 초과됐어요',
+    );
+    return { connected: true, rows };
+  } catch (error) {
+    console.warn('[제보 서버] 주변 제보 조회 실패', error);
+    return { connected: false, rows: [] };
+  }
+}
+
+window.addEventListener('smoking-spot-server-ready', (event) => {
+  if (event.detail?.configured) {
+    const sub = document.querySelector('#reportPanel .sub');
+    if (sub) sub.textContent = '공공데이터에 없는 흡연구역을 등록해요. 확인 전까지 내 제보로 표시됩니다.';
+  }
+});
+window.addEventListener('smoking-spots-migrated', (event) => {
+  try { userSpots = JSON.parse(localStorage.getItem('userSpots') || '[]'); } catch (error) { userSpots = []; }
+  if (event.detail?.count) toast(`기존 제보 ${event.detail.count}건을 서버로 옮겼어요`);
+  if (currentPos && !searching) searchSpots();
+});
+
 let reportOpen = false, reportPos = null, reportMk = null;
 function openReport() {
   reportOpen = true;
   reportPos = null;
   $('rpName').value = '';
   ['rpBin','rpNoSign','rpShelter','rpLight','rpAgree'].forEach((id) => { $(id).checked = false; });
+  clearReportError();
   $('rpPos').textContent = '지도를 클릭해 위치를 지정하거나, 내 위치를 사용하세요';
   $('reportPanel').classList.add('show');
   $('btnReport').textContent = '✕ 닫기';
@@ -841,6 +1353,7 @@ function closeReport() {
 }
 function setReportPos(lat, lng) {
   reportPos = { lat, lng };
+  clearReportError();
   $('rpPos').textContent = `✅ 위치 지정됨 (${lat.toFixed(5)}, ${lng.toFixed(5)})`;
   if (reportMk) reportMk.setMap(null);
   reportMk = new naver.maps.Marker({
@@ -856,10 +1369,118 @@ $('rpUseMe').addEventListener('click', () => {
   if (!currentPos) { toast('위치를 먼저 확인해 주세요'); return; }
   setReportPos(currentPos.lat, currentPos.lng);
 });
+function clearReportError() {
+  const error = $('rpError');
+  if (!error) return;
+  error.textContent = '';
+  error.classList.remove('show');
+}
+function showReportError(message) {
+  const error = $('rpError');
+  if (error) {
+    error.textContent = message;
+    error.classList.add('show');
+    error.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  toast(message);
+}
+$('rpAgree').addEventListener('change', () => {
+  if ($('rpAgree').checked) clearReportError();
+});
+
+function toServerReport(localReport) {
+  return {
+    clientRef: localReport.clientRef,
+    name: localReport.n,
+    lat: localReport.la,
+    lng: localReport.lo,
+    hasBin: localReport.bin,
+    noSmokingSign: localReport.ns,
+    hasShelter: localReport.sh,
+    hasLight: localReport.li,
+  };
+}
+
+function showLocalReportImmediately(localReport) {
+  if (!currentPos) return;
+  const radius = +$('radiusSel').value;
+  const localSpot = {
+    clientRef: localReport.clientRef,
+    lat: localReport.la,
+    lng: localReport.lo,
+    name: localReport.n,
+    utags: localReport,
+    tags: {},
+    src: 'user',
+    uidx: userSpots.findIndex((spot) => spot.clientRef === localReport.clientRef),
+    canDelete: true,
+    d: distM(currentPos, { lat: localReport.la, lng: localReport.lo }),
+  };
+  if (localSpot.d > radius) return;
+  const spots = currentSpots
+    .filter((spot) => spot.clientRef !== localReport.clientRef)
+    .concat(localSpot)
+    .sort((a, b) => a.d - b.d);
+  renderResults(spots, radius);
+}
+
+async function syncReportInBackground(localReport) {
+  try {
+    const server = await getSpotServer(1500);
+    if (!server?.configured) throw new Error('제보 서버에 연결할 수 없습니다.');
+    const saved = await withTimeout(
+      server.createReport(toServerReport(localReport)),
+      8000,
+      '제보 서버 저장 시간이 초과됐어요',
+    );
+    userSpots = userSpots.filter((spot) => spot.clientRef !== localReport.clientRef);
+    saveUserSpots();
+    const radius = +$('radiusSel').value;
+    currentSpots = currentSpots.map((spot) => spot.clientRef === localReport.clientRef
+      ? {
+        ...spot,
+        serverId: saved?.id,
+        status: saved?.status || 'pending',
+        canDelete: !!saved?.id,
+        uidx: undefined,
+      }
+      : spot);
+    if (currentPos && currentSpots.some((spot) => spot.clientRef === localReport.clientRef)) {
+      renderResults(currentSpots, radius);
+    }
+    toast('✅ 서버 저장까지 완료됐어요');
+  } catch (error) {
+    console.warn('[제보 서버] 백그라운드 저장 실패, 기기 저장을 유지합니다.', error);
+    toast('제보는 기기에 저장됐어요 · 연결되면 자동으로 올릴게요');
+  }
+}
+
+async function retryPendingReports() {
+  try {
+    const server = await getSpotServer(1500);
+    if (!server?.configured || !server.syncPending) return;
+    await withTimeout(server.syncPending(), 12000, '제보 재전송 시간이 초과됐어요');
+  } catch (error) {
+    console.warn('[제보 서버] 대기 중인 제보 재전송 실패', error);
+  }
+}
+window.addEventListener('online', () => { void retryPendingReports(); });
+
 $('rpSubmit').addEventListener('click', () => {
-  if (!reportPos) { toast('위치를 먼저 지정해 주세요 (지도 클릭 또는 내 위치)'); return; }
-  if (!$('rpAgree').checked) { toast('안내 확인 체크가 필요해요'); return; }
-  userSpots.push({
+  if (!reportPos) {
+    showReportError('위치를 먼저 지정해 주세요 · 지도 클릭 또는 내 위치 사용');
+    return;
+  }
+  if (!$('rpAgree').checked) {
+    showReportError('등록 전 안내 확인 체크가 필요해요');
+    $('rpAgree').focus();
+    return;
+  }
+  clearReportError();
+
+  const clientRef = window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const localReport = {
+    clientRef,
     n: $('rpName').value.trim() || '제보 흡연구역',
     la: +reportPos.lat.toFixed(6),
     lo: +reportPos.lng.toFixed(6),
@@ -868,28 +1489,61 @@ $('rpSubmit').addEventListener('click', () => {
     sh: $('rpShelter').checked,
     li: $('rpLight').checked,
     t: Date.now(),
-  });
-  saveUserSpots();
-  closeReport();
-  toast('✅ 제보가 등록됐어요 (이 기기에 저장)');
-  if (currentPos) searchSpots();
-});
+  };
 
+  try {
+    userSpots.push(localReport);
+    saveUserSpots();
+  } catch (error) {
+    userSpots.pop();
+    console.warn('[제보] 기기 저장 실패', error);
+    showReportError('제보를 저장하지 못했어요 · 잠시 후 다시 시도해 주세요');
+    return;
+  }
+
+  closeReport();
+  trackEvent('spot_report_submit');
+  showLocalReportImmediately(localReport);
+  toast('✅ 제보를 접수했어요 · 서버 저장은 뒤에서 진행할게요');
+  void syncReportInBackground(localReport);
+});
 /* ── 위치 설정 + 검색 ── */
+function bearingBetween(a, b) {
+  const toRad = Math.PI / 180;
+  const lat1 = a.lat * toRad;
+  const lat2 = b.lat * toRad;
+  const dLng = (b.lng - a.lng) * toRad;
+  const y = Math.sin(dLng) * Math.cos(lat2);
+  const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLng);
+  return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+}
+
+function meMarkerHtml(label = '내 위치') {
+  const tracking = isLiveTracking() || hasHeading;
+  const current = label === '내 위치';
+  const navigating = current && selectedIdx >= 0;
+  return `<div class="me-wrap ${current ? 'current' : ''} ${navigating ? 'navigating' : ''} ${tracking ? 'tracking' : ''}" style="--heading:${currentHeading}deg"><div class="me-cone"></div><div class="me-heading"></div><div class="me-pulse"></div><div class="me-dot"></div><div class="me-label">${escapeHtml(label)}</div></div>`;
+}
+
+function updateMeMarker(lat, lng, label = '내 위치') {
+  const position = new naver.maps.LatLng(lat, lng);
+  const icon = { content: meMarkerHtml(label), anchor: new naver.maps.Point(38, 38) };
+  if (!meMarker) {
+    meMarker = new naver.maps.Marker({ position, map, zIndex: 310, clickable: false, icon });
+    return;
+  }
+  meMarker.setPosition(position);
+  meMarker.setIcon(icon);
+  meMarker.setZIndex(310);
+}
+
 function setPosition(lat, lng, label) {
   currentPos = { lat, lng };
+  const boot = $('locationBoot');
+  if (boot) boot.classList.add('hide');
   clearRoute();
-  if (meMarker) meMarker.setMap(null);
-  meMarker = new naver.maps.Marker({
-    position: new naver.maps.LatLng(lat, lng),
-    map,
-    zIndex: 90,
-    clickable: false,
-    icon: {
-      content: `<div class="me-wrap"><div class="me-pulse"></div><div class="me-dot"></div><div class="me-label">${label === '내 위치' ? '내 위치' : '검색 위치'}</div></div>`,
-      anchor: new naver.maps.Point(11, 11),
-    },
-  });
+  hasHeading = false;
+  updateMeMarker(lat, lng, label === '내 위치' ? '내 위치' : '검색 위치');
   map.setCenter(new naver.maps.LatLng(lat, lng));
   if (map.getZoom() < 16) map.setZoom(17);
   searchSpots();
@@ -950,10 +1604,18 @@ async function locateMe(retry) {
   const btn = $('btnLocate');
   btn.disabled = true;
   $('statusLine').textContent = '위치를 확인하는 중…';
-  // 토스 미니앱 환경: SDK 위치 API 우선 사용 (toss-adapter가 주입)
-  if (window.TossLocation) {
+  // 토스 미니앱은 모듈 어댑터가 늦게 준비될 수 있어 브리지 준비를 먼저 기다린다.
+  let tossLocation = window.TossLocation;
+  if (!tossLocation && window.__TOSS_MINI_APP__) {
+    tossLocation = await new Promise((resolve) => {
+      const done = () => resolve(window.TossLocation || null);
+      window.addEventListener('toss-location-ready', done, { once: true });
+      setTimeout(done, 3000);
+    });
+  }
+  if (tossLocation) {
     try {
-      const loc = await window.TossLocation.getCurrentLocation();
+      const loc = await tossLocation.getCurrentLocation();
       const lat = loc && (loc.latitude ?? (loc.coords && loc.coords.latitude));
       const lng = loc && (loc.longitude ?? (loc.coords && loc.coords.longitude));
       btn.disabled = false;
@@ -1007,18 +1669,53 @@ async function locateMe(retry) {
     { enableHighAccuracy: true, timeout: 10000, maximumAge: retry ? 0 : 60000 }
   );
 }
-$('btnLocate').addEventListener('click', () => locateMe());
+$('btnLocate').addEventListener('click', () => {
+  void startOrientationTracking();
+  locateMe();
+});
 $('radiusSel').addEventListener('change', () => { if (currentPos) searchSpots(); });
 
 /* ── 장소 검색 (Photon: 연관도·부분일치·현위치 가중 / 실패 시 Nominatim 폴백) ── */
+let searchDebounceTimer = null;
+let searchRequestSeq = 0;
+let searchComposing = false;
+const searchSuggestionCache = new Map();
+
+function isLatestSearch(requestId, query) {
+  return requestId === searchRequestSeq && $('searchInput').value.trim() === query;
+}
+
+function cacheSearchSuggestions(query, items) {
+  searchSuggestionCache.set(query.toLocaleLowerCase('ko-KR'), {
+    items,
+    expiresAt: Date.now() + 2 * 60 * 1000,
+  });
+  if (searchSuggestionCache.size > 30) {
+    searchSuggestionCache.delete(searchSuggestionCache.keys().next().value);
+  }
+}
+
+function getCachedSearchSuggestions(query) {
+  const key = query.toLocaleLowerCase('ko-KR');
+  const cached = searchSuggestionCache.get(key);
+  if (!cached) return null;
+  if (cached.expiresAt < Date.now()) {
+    searchSuggestionCache.delete(key);
+    return null;
+  }
+  return cached.items;
+}
+
 function renderSearchResults(items) {
   const box = $('searchResults');
   box.innerHTML = '';
   items.forEach((r) => {
     const el = document.createElement('div');
     el.className = 'sr-item';
-    el.innerHTML = `${r.title}<div class="sub">${r.sub}</div>`;
+    el.innerHTML = `${escapeHtml(r.title)}<div class="sub">${escapeHtml(r.sub || '')}</div>`;
     el.addEventListener('click', () => {
+      searchRequestSeq += 1;
+      clearTimeout(searchDebounceTimer);
       box.classList.remove('show');
       $('searchInput').value = r.title;
       setPosition(r.lat, r.lng, r.title);
@@ -1026,7 +1723,133 @@ function renderSearchResults(items) {
     box.appendChild(el);
   });
 }
-async function doSearch() {
+function cleanSearchText(value) {
+  const el = document.createElement('div');
+  el.innerHTML = String(value || '');
+  return (el.textContent || '').trim();
+}
+
+function searchNaverAddresses(query) {
+  return new Promise((resolve) => {
+    if (!window.naver?.maps?.Service?.geocode) {
+      resolve([]);
+      return;
+    }
+
+    let settled = false;
+    const finish = (items) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(items);
+    };
+    const timer = setTimeout(() => finish([]), 4500);
+
+    const center = currentPos || DEFAULT_POS;
+    naver.maps.Service.geocode({
+      query,
+      coordinate: `${center.lng},${center.lat}`,
+      count: 6,
+    }, (status, response) => {
+      if (status !== naver.maps.Service.Status.OK) {
+        finish([]);
+        return;
+      }
+
+      const modern = (response?.v2?.addresses || []).map((item) => ({
+        title: item.roadAddress || item.jibunAddress || query,
+        sub: [
+          item.jibunAddress && item.jibunAddress !== item.roadAddress ? item.jibunAddress : '',
+          '네이버 주소검색',
+        ].filter(Boolean).join(' · '),
+        lat: Number(item.y),
+        lng: Number(item.x),
+        source: 'naver-address',
+      }));
+      const legacy = (response?.result?.items || []).map((item) => ({
+        title: item.address || query,
+        sub: '네이버 주소검색',
+        lat: Number(item.point?.y),
+        lng: Number(item.point?.x),
+        source: 'naver-address',
+      }));
+      finish([...modern, ...legacy]
+        .filter((item) => Number.isFinite(item.lat) && Number.isFinite(item.lng))
+        .slice(0, 6));
+    });
+  });
+}
+
+async function searchNaverPlaces(query) {
+  const server = await getSpotServer(800);
+  if (!server?.naverLocalSearchConfigured || typeof server.searchPlaces !== 'function') return [];
+
+  const rows = await withTimeout(server.searchPlaces(query), 5000, '네이버 장소 검색 시간이 초과됐어요.');
+  return (rows || []).map((row) => {
+    let lat = Number(row.lat);
+    let lng = Number(row.lng);
+    if ((!Number.isFinite(lat) || !Number.isFinite(lng)) && row.mapx && row.mapy) {
+      const mapx = Number(row.mapx);
+      const mapy = Number(row.mapy);
+      if (Math.abs(mapx) > 1000000 && Math.abs(mapy) > 1000000) {
+        lng = mapx / 10000000;
+        lat = mapy / 10000000;
+      } else if (window.naver?.maps?.TransCoord?.fromTM128ToLatLng) {
+        const point = naver.maps.TransCoord.fromTM128ToLatLng(new naver.maps.Point(mapx, mapy));
+        lat = point.lat();
+        lng = point.lng();
+      }
+    }
+    return {
+      title: cleanSearchText(row.title) || query,
+      sub: [row.roadAddress || row.address, row.category, '네이버 지역검색'].filter(Boolean).join(' · '),
+      lat,
+      lng,
+      source: 'naver-local',
+    };
+  }).filter((item) => Number.isFinite(item.lat) && Number.isFinite(item.lng)).slice(0, 10);
+}
+
+async function searchPhoton(query) {
+  const c = currentPos || DEFAULT_POS;
+  const res = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=12&lat=${c.lat}&lon=${c.lng}`, {
+    signal: AbortSignal.timeout ? AbortSignal.timeout(7000) : undefined,
+  });
+  const data = await res.json();
+  const seen = new Set();
+  return (data.features || [])
+    .filter((feature) => feature.properties.countrycode === 'KR' && feature.geometry?.coordinates)
+    .map((feature) => {
+      const props = feature.properties;
+      const title = props.name || props.street || query;
+      const sub = [props.district, props.city, props.state].filter(Boolean).filter((v) => v !== title).join(' · ');
+      return { title, sub, lat: feature.geometry.coordinates[1], lng: feature.geometry.coordinates[0], source: 'photon' };
+    })
+    .filter((item) => {
+      const key = `${item.title}|${item.sub}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, 6);
+}
+
+async function searchNominatim(query) {
+  const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=kr&accept-language=ko&limit=6&q=${encodeURIComponent(query)}`);
+  const list = await res.json();
+  return list.map((item) => {
+    const parts = item.display_name.split(',').map((value) => value.trim());
+    return {
+      title: parts[0],
+      sub: parts.slice(1, 4).join(' '),
+      lat: parseFloat(item.lat),
+      lng: parseFloat(item.lon),
+      source: 'nominatim',
+    };
+  });
+}
+
+async function doSearchLegacy() {
   const q = $('searchInput').value.trim();
   const box = $('searchResults');
   if (!q) { box.classList.remove('show'); return; }
@@ -1074,8 +1897,105 @@ async function doSearch() {
     }
   }
 }
+async function doSearch(options = {}) {
+  const autocomplete = options?.autocomplete === true;
+  const q = $('searchInput').value.trim();
+  const box = $('searchResults');
+  const requestId = ++searchRequestSeq;
+  if (!q) {
+    box.classList.remove('show');
+    return;
+  }
+
+  const cached = autocomplete ? getCachedSearchSuggestions(q) : null;
+  if (cached?.length) {
+    renderSearchResults(cached);
+    box.classList.add('show');
+    return;
+  }
+
+  box.innerHTML = `<div class="sr-item muted">${autocomplete ? '연관 장소를 찾는 중…' : '🔎 검색 중…'}</div>`;
+  box.classList.add('show');
+
+  try {
+    const places = await searchNaverPlaces(q);
+    if (!isLatestSearch(requestId, q)) return;
+    if (places.length) {
+      if (autocomplete) cacheSearchSuggestions(q, places);
+      renderSearchResults(places);
+      return;
+    }
+  } catch (error) {
+    console.warn('[Search] 네이버 지역검색 실패, 주소검색으로 전환합니다.', error);
+  }
+
+  try {
+    const [addresses, photon] = await Promise.all([
+      searchNaverAddresses(q),
+      searchPhoton(q).catch(() => []),
+    ]);
+    if (!isLatestSearch(requestId, q)) return;
+    if (addresses.length) {
+      if (autocomplete) cacheSearchSuggestions(q, addresses);
+      renderSearchResults(addresses);
+      return;
+    }
+    if (photon.length) {
+      if (autocomplete) cacheSearchSuggestions(q, photon);
+      renderSearchResults(photon);
+      return;
+    }
+
+    if (autocomplete) {
+      box.innerHTML = '<div class="sr-item muted">연관 장소가 없어요.</div>';
+      return;
+    }
+
+    const fallback = await searchNominatim(q);
+    if (!isLatestSearch(requestId, q)) return;
+    if (fallback.length) {
+      renderSearchResults(fallback);
+      return;
+    }
+    box.innerHTML = '<div class="sr-item muted">결과가 없어요. 주소나 건물명으로 다시 검색해 보세요.</div>';
+  } catch (error) {
+    box.innerHTML = '<div class="sr-item muted">검색 실패 — 잠시 후 다시 시도해 주세요.</div>';
+  }
+}
+
 $('searchBtn').addEventListener('click', doSearch);
 $('searchInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') doSearch(); });
+$('searchInput').addEventListener('compositionstart', () => {
+  searchComposing = true;
+  clearTimeout(searchDebounceTimer);
+});
+$('searchInput').addEventListener('compositionend', () => {
+  searchComposing = false;
+  scheduleSearchAutocomplete();
+});
+$('searchInput').addEventListener('input', (event) => {
+  if (event.isComposing || searchComposing) return;
+  scheduleSearchAutocomplete();
+});
+$('searchInput').addEventListener('focus', () => {
+  if ($('searchInput').value.trim()) scheduleSearchAutocomplete();
+});
+
+function scheduleSearchAutocomplete() {
+  clearTimeout(searchDebounceTimer);
+  searchRequestSeq += 1;
+  const query = $('searchInput').value.trim();
+  const box = $('searchResults');
+  if (!query) {
+    box.innerHTML = '';
+    box.classList.remove('show');
+    return;
+  }
+  searchDebounceTimer = setTimeout(() => {
+    void doSearch({ autocomplete: true });
+  }, 260);
+}
+
 document.addEventListener('click', (e) => {
   if (!e.target.closest('.searchbar')) $('searchResults').classList.remove('show');
 });
@@ -1106,68 +2026,82 @@ async function searchSpots() {
     map,
     center: new naver.maps.LatLng(lat, lng),
     radius,
-    strokeColor: '#ff7a45',
+    strokeColor: '#3182F6',
     strokeWeight: 1.5,
-    strokeOpacity: 0.5,
-    fillColor: '#ff7a45',
-    fillOpacity: 0.05,
+    strokeOpacity: 0.55,
+    fillColor: '#3182F6',
+    fillOpacity: 0.06,
   });
 
-  const query = `[out:json][timeout:20];(node["amenity"="smoking_area"](around:${radius},${lat},${lng});way["amenity"="smoking_area"](around:${radius},${lat},${lng});node["smoking"="dedicated"](around:${radius},${lat},${lng}););out center tags;`;
-
-  let data = null;
-  for (const ep of OVERPASS_ENDPOINTS) {
-    try {
-      const res = await fetch(ep, {
-        method: 'POST',
-        body: 'data=' + encodeURIComponent(query),
-        signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined,
-      });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      data = await res.json();
-      break;
-    } catch (e) {}
-  }
+  const serverResult = await fetchServerSpots(lat, lng, radius);
   searching = false;
 
   const seen = new Set();
-  const osmSpots = (data ? data.elements : [])
-    .map((el) => {
-      const p = el.type === 'node' ? { lat: el.lat, lng: el.lon } : { lat: el.center?.lat, lng: el.center?.lon };
-      if (p.lat == null) return null;
+  const osmSpots = osmSnapshot
+    .map((s) => {
+      const p = { lat: s.la, lng: s.lo };
       const key = p.lat.toFixed(5) + ',' + p.lng.toFixed(5);
       if (seen.has(key)) return null;
       seen.add(key);
-      return { ...p, tags: el.tags || {}, src: 'osm', d: distM(currentPos, p) };
+      return { ...p, tags: s.t || {}, src: 'osm', d: distM(currentPos, p) };
     })
-    .filter(Boolean);
+    .filter(Boolean)
+    .filter((s) => s.d <= radius);
 
   const govSpots = koreaSpots
     .map((s) => ({ lat: s.la, lng: s.lo, name: s.n, tags: {}, src: 'gov', d: distM(currentPos, { lat: s.la, lng: s.lo }) }))
     .filter((s) => s.d <= radius)
     .filter((s) => !osmSpots.some((o) => distM(s, o) < 30));
 
+  const serverSpots = serverResult.rows.map((row) => ({
+    lat: Number(row.lat),
+    lng: Number(row.lng),
+    name: row.name,
+    utags: {
+      bin: row.has_bin,
+      ns: row.no_smoking_sign,
+      sh: row.has_shelter,
+      li: row.has_light,
+    },
+    tags: {},
+    src: 'user',
+    serverId: row.id,
+    status: row.status,
+    canDelete: !!row.is_own && row.status === 'pending',
+    d: Number(row.distance_m),
+  })).filter((s) => Number.isFinite(s.lat) && Number.isFinite(s.lng));
+
   const mySpots = userSpots
-    .map((u, idx) => ({ lat: u.la, lng: u.lo, name: u.n, utags: u, tags: {}, src: 'user', uidx: idx, d: distM(currentPos, { lat: u.la, lng: u.lo }) }))
-    .filter((s) => s.d <= radius);
+    .map((u, idx) => ({
+      clientRef: u.clientRef,
+      lat: u.la,
+      lng: u.lo,
+      name: u.n,
+      utags: u,
+      tags: {},
+      src: 'user',
+      uidx: idx,
+      canDelete: true,
+      d: distM(currentPos, { lat: u.la, lng: u.lo }),
+    }))
+    .filter((s) => s.d <= radius)
+    .filter((s) => !serverSpots.some((serverSpot) => distM(s, serverSpot) < 5));
 
-  const spots = [...osmSpots, ...govSpots, ...mySpots].sort((a, b) => a.d - b.d);
-
-  if (!data && !spots.length) {
-    $('results').innerHTML = '<div class="empty"><div class="big">⚠️</div>검색 서버에 연결하지 못했어요.<br>잠시 후 다시 시도해 주세요.</div>';
-    $('statusLine').textContent = '검색 실패';
-    return;
-  }
-  if (!data) toast('OSM 서버 연결 실패 — 공공데이터만 표시 중');
+  const spots = [...osmSpots, ...govSpots, ...serverSpots, ...mySpots]
+    .sort((a, b) => a.d - b.d);
 
   renderResults(spots, radius);
 }
-
 /* ── 이름/태그 ── */
 function spotName(s) {
   if (s.src === 'gov' || s.src === 'user') return s.name || '흡연구역';
   const t = s.tags;
   return t['name:ko'] || t.name || (t.shelter === 'yes' ? '흡연 부스' : '흡연구역');
+}
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[char]));
 }
 function spotTags(s) {
   const out = [];
@@ -1190,27 +2124,170 @@ function spotTags(s) {
   return out;
 }
 
-/* ── 길찾기 링크 ── */
-function naverWalkUrl(s) {
-  return `https://map.naver.com/p/directions/${currentPos.lng},${currentPos.lat},${encodeURIComponent('출발 위치')}/${s.lng},${s.lat},${encodeURIComponent(spotName(s))}/-/walk`;
-}
-function kakaoWalkUrl(s) {
-  return `https://map.kakao.com/link/to/${encodeURIComponent(spotName(s))},${s.lat},${s.lng}`;
+/* ── 경로 표시 ── */
+function isLiveTracking() {
+  return liveWatchId != null || livePollTimer != null;
 }
 
-/* ── 경로 표시 ── */
+function updateFollowButton() {
+  const button = $('followBtn');
+  if (!button) return;
+  const tracking = isLiveTracking();
+  button.classList.toggle('active', tracking && followUser);
+  button.setAttribute('aria-pressed', String(tracking && followUser));
+  button.setAttribute('aria-label', tracking
+    ? (followUser ? '실시간 내 위치를 따라가는 중' : '실시간 내 위치로 돌아가기')
+    : '실시간 내 위치 따라가기');
+}
+
+function centerMapOnCurrent() {
+  if (!currentPos || !map) return;
+  map.setCenter(new naver.maps.LatLng(currentPos.lat, currentPos.lng));
+  if (map.getZoom() < 17) map.setZoom(17);
+  if ($('routeGuide').classList.contains('show') && typeof map.panBy === 'function') {
+    const shift = Math.min(220, Math.round($('map').clientHeight * 0.2));
+    requestAnimationFrame(() => map.panBy(new naver.maps.Point(0, shift)));
+  }
+}
+
+function stopLiveTracking() {
+  if (liveWatchId != null && navigator.geolocation) navigator.geolocation.clearWatch(liveWatchId);
+  if (livePollTimer != null) clearInterval(livePollTimer);
+  liveWatchId = null;
+  livePollTimer = null;
+  livePollBusy = false;
+  followUser = false;
+  lastTrackedPos = null;
+  lastRouteOrigin = null;
+  if (orientationListener) {
+    window.removeEventListener('deviceorientation', orientationListener, true);
+    orientationListener = null;
+  }
+  hasHeading = false;
+  if (currentPos && meMarker) updateMeMarker(currentPos.lat, currentPos.lng, '내 위치');
+  updateFollowButton();
+}
+
+async function startOrientationTracking() {
+  if (!window.DeviceOrientationEvent || orientationListener) return;
+  try {
+    if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+      const permission = await DeviceOrientationEvent.requestPermission();
+      if (permission !== 'granted') return;
+    }
+  } catch (error) {
+    console.warn('[길찾기] 방향 센서 권한을 받지 못했어요', error);
+    return;
+  }
+  orientationListener = (event) => {
+    let heading = Number(event.webkitCompassHeading);
+    if (!Number.isFinite(heading) && Number.isFinite(event.alpha)) heading = (360 - event.alpha) % 360;
+    if (!Number.isFinite(heading)) return;
+    currentHeading = (heading + 360) % 360;
+    hasHeading = true;
+    const now = Date.now();
+    if (now - lastHeadingRenderAt < 120 || !currentPos) return;
+    lastHeadingRenderAt = now;
+    updateMeMarker(currentPos.lat, currentPos.lng, '내 위치');
+  };
+  window.addEventListener('deviceorientation', orientationListener, true);
+}
+
+function handleLivePosition(position) {
+  const next = { lat: position.coords.latitude, lng: position.coords.longitude };
+  const deviceHeading = Number(position.coords.heading);
+  if (Number.isFinite(deviceHeading) && deviceHeading >= 0) {
+    currentHeading = deviceHeading;
+    hasHeading = true;
+  } else if (lastTrackedPos && distM(lastTrackedPos, next) >= 2) {
+    currentHeading = bearingBetween(lastTrackedPos, next);
+    hasHeading = true;
+  }
+  lastTrackedPos = currentPos ? { ...currentPos } : next;
+  currentPos = next;
+  const boot = $('locationBoot');
+  if (boot) boot.classList.add('hide');
+  updateMeMarker(next.lat, next.lng, '내 위치');
+  if (followUser) centerMapOnCurrent();
+  if (selectedIdx >= 0 && currentSpots[selectedIdx]) {
+    const moved = lastRouteOrigin ? distM(lastRouteOrigin, next) : Infinity;
+    const now = Date.now();
+    if (moved >= 20 && now - lastRouteRecalcAt >= 8000) {
+      lastRouteRecalcAt = now;
+      void calculateWalkingRoute(selectedIdx, { showLoading: false });
+    }
+  }
+}
+
+async function startLiveTracking() {
+  const tossLocation = window.TossLocation;
+  if (!navigator.geolocation && !tossLocation?.getCurrentLocation) {
+    toast('이 기기에서는 실시간 위치 추적을 사용할 수 없어요');
+    return;
+  }
+  if (isLiveTracking()) {
+    followUser = true;
+    updateFollowButton();
+    centerMapOnCurrent();
+    return;
+  }
+  await startOrientationTracking();
+  followUser = true;
+  if (tossLocation?.getCurrentLocation && window.__TOSS_MINI_APP__) {
+    const refreshTossPosition = async (showError = false) => {
+      if (livePollBusy) return;
+      livePollBusy = true;
+      try {
+        const loc = await tossLocation.getCurrentLocation();
+        handleLivePosition({ coords: loc });
+      } catch (error) {
+        console.warn('[길찾기] 토스 현재 위치 갱신 실패', error);
+        if (showError) toast('현재 위치를 갱신하지 못했어요');
+      } finally {
+        livePollBusy = false;
+      }
+    };
+    await refreshTossPosition(true);
+    livePollTimer = setInterval(() => { void refreshTossPosition(false); }, 2500);
+  } else {
+    liveWatchId = navigator.geolocation.watchPosition(
+      handleLivePosition,
+      (error) => {
+        if (error.code === 1) {
+          stopLiveTracking();
+          showPermGuide();
+        }
+        toast(error.code === 3 ? '실시간 위치 확인이 지연되고 있어요' : '현재 위치를 갱신하지 못했어요');
+      },
+      { enableHighAccuracy: true, maximumAge: 1000, timeout: 12000 },
+    );
+  }
+  updateFollowButton();
+  if (currentPos) {
+    updateMeMarker(currentPos.lat, currentPos.lng, '내 위치');
+    centerMapOnCurrent();
+  }
+}
+
 function clearRoute() {
+  routeRequestId += 1;
+  const previousIdx = selectedIdx;
+  selectedIdx = -1;
+  stopLiveTracking();
   if (routeLine) { routeLine.setMap(null); routeLine = null; }
   if (infoWin) infoWin.close();
   $('routeBar').classList.remove('show');
+  $('routeGuide').classList.remove('show');
+  $('navigationTop').classList.remove('show');
+  routeSteps = [];
+  routeGuideState = 'idle';
   document.querySelectorAll('.card.active').forEach((c) => c.classList.remove('active'));
-  if (selectedIdx >= 0 && spotMarkers[selectedIdx]) {
-    setPinIcon(spotMarkers[selectedIdx], currentSpots[selectedIdx], selectedIdx, false);
+  if (previousIdx >= 0 && spotMarkers[previousIdx]) {
+    setPinIcon(spotMarkers[previousIdx], currentSpots[previousIdx], previousIdx, false);
   }
-  selectedIdx = -1;
 }
 function setPinIcon(mk, s, i, selected) {
-  const cls = s.src === 'gov' ? 'gov' : s.src === 'user' ? 'user' : '';
+  const cls = s.src === 'gov' ? 'gov' : s.src === 'user' ? 'user' : 'osm';
   mk.setIcon({
     content: `<div class="pin ${cls} ${selected ? 'sel' : ''}"><span>${i + 1}</span></div>`,
     anchor: new naver.maps.Point(selected ? 19 : 15, selected ? 36 : 28),
@@ -1218,42 +2295,120 @@ function setPinIcon(mk, s, i, selected) {
   mk.setZIndex(selected ? 250 : 100);
 }
 $('rbClose').addEventListener('click', clearRoute);
+$('routeGuideClose').addEventListener('click', () => $('routeGuide').classList.remove('show'));
+$('rbGuide').addEventListener('click', () => {
+  $('routeGuide').classList.toggle('show');
+  renderRouteGuide();
+  if ($('routeGuide').classList.contains('show')) centerMapOnCurrent();
+});
+$('followBtn').addEventListener('click', () => { void startLiveTracking(); });
 
-async function selectSpot(i) {
+function maneuverInstruction(step, index, total) {
+  const type = step.maneuver?.type || 'continue';
+  const modifier = step.maneuver?.modifier || '';
+  const directions = {
+    left: '왼쪽으로', right: '오른쪽으로', 'slight left': '왼쪽 방향으로',
+    'slight right': '오른쪽 방향으로', straight: '직진해서',
+    'sharp left': '크게 왼쪽으로', 'sharp right': '크게 오른쪽으로',
+  };
+  const direction = directions[modifier] || '계속';
+  const road = step.name ? ` ${step.name}` : '';
+  if (type === 'depart' || index === 0) return `현재 위치에서${road || ' 경로를 따라'} 출발하세요`;
+  if (type === 'arrive' || index === total - 1) return '선택한 흡연구역에 도착합니다';
+  if (type === 'roundabout' || type === 'rotary') return `회전교차로에 진입해${road} 방향으로 이동하세요`;
+  if (type === 'fork') return `${direction}${road} 갈림길로 이동하세요`;
+  if (type === 'turn' || type === 'end of road') return `${direction}${road} 회전하세요`;
+  return `${direction}${road} 이동하세요`;
+}
+
+function renderRouteGuide() {
+  const summary = $('guideSummary');
+  const list = $('guideSteps');
+  if (routeGuideState === 'loading') {
+    summary.textContent = '현재 위치에서 도보 경로를 계산하고 있어요…';
+    list.innerHTML = '<li>잠시만 기다려 주세요</li>';
+    return;
+  }
+  if (routeGuideState === 'failed') {
+    summary.textContent = '상세 경로를 불러오지 못했어요.';
+    list.innerHTML = '<li>지도 위 점선과 직선 거리를 참고해 주세요.</li>';
+    return;
+  }
+  if (!routeSteps.length) {
+    summary.textContent = '경로 안내를 준비하고 있어요…';
+    list.innerHTML = '';
+    return;
+  }
+  const totalDistance = routeSteps.reduce((sum, step) => sum + (step.distance || 0), 0);
+  const totalDuration = routeSteps.reduce((sum, step) => sum + (step.duration || 0), 0);
+  summary.textContent = `도보 약 ${Math.max(1, Math.round(totalDuration / 60))}분 · ${fmtDist(totalDistance)}`;
+  list.innerHTML = routeSteps.map((step, index) => `<li>${escapeHtml(maneuverInstruction(step, index, routeSteps.length))}<small>${fmtDist(step.distance || 0)} 이동</small></li>`).join('');
+}
+
+function spotSourceMeta(s) {
+  if (s.src === 'gov') return { cls: 'gov', label: '공공 흡연구역' };
+  if (s.src === 'user') return { cls: 'user', label: '사용자 제보' };
+  return { cls: 'osm', label: '지도 등록 흡연구역' };
+}
+
+function updateSelectedSpotUI(s, mk, mins, dist, real) {
+  const source = spotSourceMeta(s);
+  const warn = s.src === 'user' ? '<div class="warn">⚠️ 사용자가 제보한 위치로,<br>실제 흡연구역이 아닐 수 있어요.</div>' : '';
+  infoWin.setContent(`<div class="iw"><div class="iw-source ${source.cls}">${source.label}</div><b>${escapeHtml(spotName(s))}</b><br><span class="g">🚶 도보 ${mins}분</span> · ${fmtDist(dist)}${real ? '' : ' (직선 기준)'}${warn}</div>`);
+  infoWin.open(map, mk);
+  $('rbWalk').textContent = `${mins}분`;
+  $('rbDist').textContent = fmtDist(dist) + (real ? ' · 실제 경로' : ' · 직선 기준');
+  $('navDestination').textContent = spotName(s);
+  const nextStepIndex = routeSteps.findIndex((step, index) => index > 0 && step.distance > 5);
+  const nextStep = routeSteps[nextStepIndex >= 0 ? nextStepIndex : 0];
+  $('navInstruction').textContent = nextStep
+    ? maneuverInstruction(nextStep, Math.max(nextStepIndex, 0), routeSteps.length)
+    : '선택한 흡연구역 방향으로 이동하세요';
+  $('navStepDistance').textContent = nextStep
+    ? `${fmtDist(nextStep.distance || 0)} 후 다음 안내`
+    : `${fmtDist(dist)} 남음${real ? '' : ' · 경로 확인 중'}`;
+  $('routeBar').classList.add('show');
+  $('navigationTop').classList.add('show');
+  $('followBtn').classList.add('show');
+  updateFollowButton();
+}
+
+async function calculateWalkingRoute(i, { showLoading = true } = {}) {
   const s = currentSpots[i];
   const mk = spotMarkers[i];
-  if (!s || !mk) return;
-  clearRoute();
-  selectedIdx = i;
-  setPinIcon(mk, s, i, true);
-  openSheet();
-  const card = document.querySelectorAll('.card')[i];
-  if (card) {
-    card.classList.add('active');
-    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  if (!s || !mk || !currentPos || selectedIdx !== i) return;
+  const requestId = ++routeRequestId;
+  const origin = { ...currentPos };
+  lastRouteRecalcAt = Date.now();
+
+  let dist = distM(origin, s);
+  let mins = walkMin(dist);
+  if (showLoading) {
+    routeSteps = [];
+    routeGuideState = 'loading';
+    renderRouteGuide();
+    if (routeLine) routeLine.setMap(null);
+    routeLine = new naver.maps.Polyline({
+      map,
+      path: [new naver.maps.LatLng(origin.lat, origin.lng), new naver.maps.LatLng(s.lat, s.lng)],
+      strokeColor: '#3182F6', strokeWeight: 5, strokeOpacity: 0.58, strokeStyle: 'shortdash',
+    });
   }
+  if (showLoading) updateSelectedSpotUI(s, mk, mins, dist, false);
 
-  // 즉시: 직선 점선 + 추정 시간
-  let mins = walkMin(s.d), dist = s.d, real = false;
-  routeLine = new naver.maps.Polyline({
-    map,
-    path: [new naver.maps.LatLng(currentPos.lat, currentPos.lng), new naver.maps.LatLng(s.lat, s.lng)],
-    strokeColor: '#2f6fef',
-    strokeWeight: 4,
-    strokeOpacity: 0.55,
-    strokeStyle: 'shortdash',
-  });
-
-  // 실제 보행 경로 (무료 라우팅)
   try {
-    const r = await fetch(`https://routing.openstreetmap.de/routed-foot/route/v1/foot/${currentPos.lng},${currentPos.lat};${s.lng},${s.lat}?overview=full&geometries=geojson`);
+    const r = await fetch(`https://routing.openstreetmap.de/routed-foot/route/v1/foot/${origin.lng},${origin.lat};${s.lng},${s.lat}?overview=full&geometries=geojson&steps=true`, {
+      signal: AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined,
+    });
     const j = await r.json();
-    if (selectedIdx !== i) return; // 사이에 다른 선택
+    if (selectedIdx !== i || requestId !== routeRequestId) return;
     if (j.routes && j.routes[0]) {
       const rt = j.routes[0];
+      routeSteps = (rt.legs || []).flatMap((leg) => leg.steps || []);
+      routeGuideState = routeSteps.length ? 'ready' : 'failed';
       mins = Math.max(1, Math.round(rt.duration / 60));
       dist = rt.distance;
-      real = true;
+      lastRouteOrigin = origin;
       if (routeLine) routeLine.setMap(null);
       routeLine = new naver.maps.Polyline({
         map,
@@ -1264,24 +2419,37 @@ async function selectSpot(i) {
         strokeLineCap: 'round',
         strokeLineJoin: 'round',
       });
+      updateSelectedSpotUI(s, mk, mins, dist, true);
+      renderRouteGuide();
+    } else if (showLoading) {
+      routeGuideState = 'failed';
+      renderRouteGuide();
     }
-  } catch (e) {}
+  } catch (e) {
+    if (selectedIdx === i && requestId === routeRequestId && showLoading) {
+      routeGuideState = 'failed';
+      renderRouteGuide();
+    }
+  }
+}
 
-  // 정보창 + 하단 바
-  const warn = s.src === 'user' ? '<div class="warn">⚠️ 사용자가 제보한 위치로,<br>실제 흡연구역이 아닐 수 있어요.</div>' : '';
-  infoWin.setContent(`<div class="iw"><b>${spotName(s)}</b><br><span class="g">🚶 도보 ${mins}분</span> · ${fmtDist(dist)}${real ? '' : ' (직선 기준)'}${warn}</div>`);
-  infoWin.open(map, mk);
-  $('rbWalk').textContent = `🚶 도보 ${mins}분`;
-  $('rbDist').textContent = fmtDist(dist) + (real ? ' · 실제 경로' : ' · 직선 기준');
-  $('rbNaver').href = naverWalkUrl(s);
-  $('rbKakao').href = kakaoWalkUrl(s);
-  $('routeBar').classList.add('show');
-
-  // 두 지점이 다 보이게
-  const b = new naver.maps.LatLngBounds();
-  b.extend(new naver.maps.LatLng(currentPos.lat, currentPos.lng));
-  b.extend(new naver.maps.LatLng(s.lat, s.lng));
-  map.fitBounds(b, { top: 70, right: 70, bottom: 90, left: 70 });
+async function selectSpot(i) {
+  const s = currentSpots[i];
+  const mk = spotMarkers[i];
+  if (!s || !mk || !currentPos) return;
+  clearRoute();
+  selectedIdx = i;
+  setPinIcon(mk, s, i, true);
+  updateMeMarker(currentPos.lat, currentPos.lng, '내 위치');
+  void startLiveTracking();
+  closeSheet();
+  trackEvent('spot_route_start', { spot_src: s.src, distance_m: Math.round(s.d || 0) });
+  const card = document.querySelectorAll('.card')[i];
+  if (card) card.classList.add('active');
+  const selectedPosition = new naver.maps.LatLng(s.lat, s.lng);
+  map.setCenter(selectedPosition);
+  if (map.getZoom() < 16) map.setZoom(16);
+  await calculateWalkingRoute(i);
 }
 
 /* ── 결과 렌더링 ── */
@@ -1314,13 +2482,13 @@ function renderResults(spots, radius) {
     const card = document.createElement('div');
     card.className = 'card';
     const tags = spotTags(s).map((t) => `<span class="tag">${t}</span>`).join('');
-    const numCls = s.src === 'gov' ? 'gov' : s.src === 'user' ? 'user' : '';
-    const delBtn = s.src === 'user' ? '<a class="del">삭제</a>' : '';
-    const disclaim = s.src === 'user' ? '<div class="disclaim">⚠️ 사용자가 제보한 위치로, 실제 흡연구역이 아닐 수 있어요.</div>' : '';
+    const numCls = s.src === 'gov' ? 'gov' : s.src === 'user' ? 'user' : 'osm';
+    const delBtn = s.canDelete ? '<a class="del">삭제</a>' : '';
+    const disclaim = s.src === 'user' ? `<div class="disclaim">${s.status === 'pending' ? '⏳ 확인 대기 중인 제보예요.' : '⚠️ 사용자가 제보한 위치로, 실제 흡연구역이 아닐 수 있어요.'}</div>` : '';
     card.innerHTML = `
       <div class="row1">
         <div class="num ${numCls}">${i + 1}</div>
-        <div class="name">${spotName(s)}</div>
+        <div class="name">${escapeHtml(spotName(s))}</div>
         <div class="dist">${fmtDist(s.d)}</div>
       </div>
       <div class="meta">
@@ -1329,8 +2497,7 @@ function renderResults(spots, radius) {
       </div>
       ${disclaim}
       <div class="links">
-        <a class="nv" href="${naverWalkUrl(s)}" target="_blank" rel="noopener">네이버 도보 길찾기</a>
-        <a href="${kakaoWalkUrl(s)}" target="_blank" rel="noopener">카카오맵</a>
+        <button class="inapp-route" type="button">앱에서 길찾기</button>
         ${delBtn}
       </div>`;
     card.addEventListener('click', (e) => {
@@ -1339,17 +2506,42 @@ function renderResults(spots, radius) {
     });
     const del = card.querySelector('.del');
     if (del) {
-      del.addEventListener('click', (e) => {
+      del.addEventListener('click', async (e) => {
         e.stopPropagation();
         if (del.dataset.arm) {
-          userSpots.splice(s.uidx, 1);
-          saveUserSpots();
-          toast('제보를 삭제했어요');
-          searchSpots();
+          del.dataset.arm = '';
+          del.textContent = '삭제 중…';
+          del.style.pointerEvents = 'none';
+          try {
+            if (s.serverId) {
+              const server = await getSpotServer();
+              if (!server?.configured) throw new Error('제보 서버에 연결할 수 없습니다.');
+              await withTimeout(
+                server.deleteReport(s.serverId),
+                8000,
+                '제보 서버 삭제 시간이 초과됐어요',
+              );
+            } else {
+              userSpots.splice(s.uidx, 1);
+              saveUserSpots();
+            }
+            toast('제보를 삭제했어요');
+            searchSpots();
+          } catch (error) {
+            console.warn('[제보 서버] 삭제 실패', error);
+            del.textContent = '삭제';
+            del.style.pointerEvents = '';
+            toast('제보를 삭제하지 못했어요 · 잠시 후 다시 시도해 주세요');
+          }
         } else {
           del.dataset.arm = '1';
           del.textContent = '한 번 더 누르면 삭제';
-          setTimeout(() => { del.dataset.arm = ''; del.textContent = '삭제'; }, 2500);
+          setTimeout(() => {
+            if (del.isConnected && del.dataset.arm) {
+              del.dataset.arm = '';
+              del.textContent = '삭제';
+            }
+          }, 2500);
         }
       });
     }
